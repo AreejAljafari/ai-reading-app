@@ -1,0 +1,65 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+<div class="app-container">
+  <header class="main-header">
+    <div class="header-left">
+      <button class="icon-btn exit"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="header-center">
+      <div class="page-indicator">
+        {{currentPageIndex + 1}} - {{currentPageIndex + 2}} / {{allPages.length}}
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn tool"><i class="fas fa-book-open"></i></button>
+      <button class="icon-btn tool"><i class="fas fa-bookmark"></i></button>
+    </div>
+  </header>
+
+  <main class="reading-view">
+    <button class="nav-arrow" (click)="prevPage()" [disabled]="currentPageIndex === 0">
+      <i class="fas fa-chevron-right"></i>
+    </button>
+    
+    <div class="book-container">
+      <div class="book-spine"></div>
+      <div class="page" *ngFor="let page of currentView">
+        <div class="page-content">
+          <img *ngIf="page.imageUrl" [src]="page.imageUrl" class="story-image">
+          <div class="text-body">
+            <span *ngFor="let word of page.content" 
+                  [class.highlight-word]="isHardWord(word)"
+                  (click)="showMeaning(word, $event)">
+              {{ word }}&nbsp;
+            </span>
+          </div>
+        </div>
+        <div class="page-footer">{{page.num}}</div>
+      </div>
+    </div>
+
+    <button class="nav-arrow" (click)="nextPage()" [disabled]="currentPageIndex + 2 >= allPages.length">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+  </main>
+
+  <div *ngIf="selectedWord" class="floating-popup" [ngStyle]="popupStyle">
+    <div class="popup-inner">
+      <button class="close-popup" (click)="selectedWord = null">×</button>
+      
+      <div class="popup-header">
+        <h3 class="word-title">{{ selectedWord }}</h3>
+        <button class="speaker-circle" (click)="playAudio(selectedWord)">
+          <i class="fas fa-volume-up"></i>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="popup-body">
+        <p class="meaning-text">{{ dictionary[selectedWord].meaning }}</p>
+      </div>
+    </div>
+    <div class="popup-arrow"></div>
+  </div>
+</div>
