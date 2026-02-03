@@ -15,6 +15,7 @@ export class TextAnalyzerComponent implements OnInit {
   isBrowser: boolean;
   private arabicVoice: SpeechSynthesisVoice | null = null;
 
+  // القاموس الذكي
   dictionary: any = {
     'مُتَواضِعٍ': { meaning: 'بسيط وغير فاخر.' },
     'يُرْهِقُهُمْ': { meaning: 'يسبب لهم التعب الشديد.' },
@@ -22,15 +23,17 @@ export class TextAnalyzerComponent implements OnInit {
     'جَبَروتِ': { meaning: 'قوة وظلم وقهر.' }
   };
 
+  // محتوى الصفحات
   allPages: { content: string[]; imageUrl?: string }[] = [
-      { content: [""], imageUrl: '' },
+    { content: [""], imageUrl: '' },
     { content: [""], imageUrl: 'assets/img-0.png' },
+    // الصفحة 3: العناوين (ستظهر كأشطار بفضل تنسيق CSS والـ HTML)
     { content: ["آمون الفرعوني الصغير", "تأليف: هلا كيلي", "رسم: سيرين متى"], imageUrl: 'assets/img1.png' },
     { content: ["يُحْكَى", "مُنْذُ", "آلافِ", "السِّنينِ", "عن", "عائِلَةٍ", "فِرْعَوْنِيَّةٍ", "تعيشُ", "في", "كوخٍ", "مُتَواضِعٍ", "في", "وادٍ", "خَصْبٍ."], imageUrl: 'assets/img1.png' },
     { content: ["كانَ", "الفتى", "آمون", "مُزارِعًا", "نَشيطًا", "ومُثابِرًا", "يساعد", "والديه.", "لكنَّ", "أَكْثَرَ", "ما", "كانَ", "يُرْهِقُهُمْ", "هو", "شق", "القنوات."], imageUrl: 'assets/img2.png' },
-    { content: ["كانَ", "العمل", "في", "بَيْتِ", "الحاكِمِ", "مُضْنِيًا", ], imageUrl: 'assets/img3.png' },
+    { content: ["كانَ", "العمل", "في", "بَيْتِ", "الحاكِمِ", "مُضْنِيًا" ], imageUrl: 'assets/img3.png' },
     { content: ["ومُرْهِقًا", "بسبب", "جَبَروتِ", "هذا", "الحاكِمِ."], imageUrl: 'assets/img3.png' },
-
+    { content: [""], imageUrl: '' },
   ];
 
   constructor(@Inject(PLATFORM_ID) private platformId: any) {
@@ -39,28 +42,27 @@ export class TextAnalyzerComponent implements OnInit {
 
   ngOnInit() {
     if (this.isBrowser) {
-      // 1. محاولة تحميل الأصوات فور التشغيل
       this.loadVoices();
-
-      // 2. معالجة تأخر تحميل الأصوات في Chrome
       if (window.speechSynthesis.onvoiceschanged !== undefined) {
         window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
       }
     }
   }
 
-  // دالة مخصصة للبحث عن صوت عربي في المتصفح
   private loadVoices() {
     const voices = window.speechSynthesis.getVoices();
-    // البحث عن صوت عربي (يفضل السعودي ar-SA أو المصري ar-EG)
     this.arabicVoice = voices.find(v => v.lang === 'ar-SA') || 
                        voices.find(v => v.lang.includes('ar')) || 
                        null;
   }
 
+  // دالة جلب الصفحات الحالية وتزويدها بالأرقام
   get currentView() {
     const start = this.currentPageIndex;
-    return this.allPages.slice(start, start + 2).map((p, i) => ({ ...p, num: start + i + 1 }));
+    return this.allPages.slice(start, start + 2).map((p, i) => ({ 
+      ...p, 
+      num: start + i + 1 
+    }));
   }
 
   nextPage() {
@@ -78,7 +80,6 @@ export class TextAnalyzerComponent implements OnInit {
   }
 
   cleanWord(word: string): string {
-    // تنظيف الكلمة من الرموز وعلامات الترقيم
     return word.replace(/[.,!؟]/g, "").trim();
   }
 
@@ -86,37 +87,33 @@ export class TextAnalyzerComponent implements OnInit {
     return !!this.dictionary[this.cleanWord(word)];
   }
 
+  // نطق الكلمة عند الضغط على السماعة
   playAudio(word: string) {
-    if (!this.isBrowser) return;
-
-    // إيقاف أي قراءة سابقة
+    if (!this.isBrowser || !word) return;
     window.speechSynthesis.cancel();
-
-    // إزالة التشكيل (الاختياري) لتحسين النطق في بعض المحركات
-    const textToSpeak = this.cleanWord(word);
     
+    const textToSpeak = this.cleanWord(word);
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
     utterance.lang = 'ar-SA';
     
-    // استخدام الصوت العربي الذي عثرنا عليه
     if (this.arabicVoice) {
       utterance.voice = this.arabicVoice;
     }
-
-    utterance.rate = 0.85; // سرعة هادئة لتناسب الأطفال
-    utterance.pitch = 1.0;
-
+    
+    utterance.rate = 0.85;
     window.speechSynthesis.speak(utterance);
   }
 
+  // إظهار نافذة المعنى عند النقر على الكلمة (بدون صوت تلقائي)
   showMeaning(word: string, event: MouseEvent) {
     const cleaned = this.cleanWord(word);
     if (this.dictionary[cleaned]) {
       this.selectedWord = cleaned;
-      this.playAudio(cleaned); 
-
+      
       const target = event.currentTarget as HTMLElement;
       const rect = target.getBoundingClientRect();
+      
+      // تحديد موقع النافذة فوق الكلمة الملموسة
       this.popupStyle = {
         'top': `${rect.top - 15}px`,
         'left': `${rect.left + (rect.width / 2)}px`,
@@ -126,9 +123,5 @@ export class TextAnalyzerComponent implements OnInit {
         'z-index': '1000'
       };
     }
-  }
-
-  closePopup() {
-    this.selectedWord = null;
   }
 }
